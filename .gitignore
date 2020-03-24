@@ -20,3 +20,6 @@ fabconfig.pyc
 *~
 
 .DS_Store
+
+rp-indexer
+indexer.toml
