@@ -45,13 +45,19 @@ Recommended settings for error reporting:
 
 # Development
 
-Once you've checked out the code, you can build Indexer with:
+Install Indexer source in your workspace with:
+
+```
+go get github.com/nyaruka/rp-indexer
+```
+
+Build Indexer with:
 
 ```
 go build github.com/nyaruka/rp-indexer/cmd/rp-indexer
 ```
 
-This will create a new executable in $GOPATH/bin called `rp-indexer`.
+This will create a new executable in your current directory `rp-indexer`
 
 To run the tests you need to create the test database:
 
@@ -62,7 +68,7 @@ $ createdb elastic_test
 To run all of the tests:
 
 ```
-go test ./... -p=1
+go test github.com/nyaruka/rp-indexer/... -p=1
 ```
 
 # Usage
