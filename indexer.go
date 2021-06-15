@@ -383,14 +383,13 @@ func MapIndexAlias(elasticURL string, alias string, newIndex string) error {
 const contactQuery = `
 SELECT org_id, id, modified_on, is_active, row_to_json(t) FROM (
   SELECT
-   id, org_id, uuid, name, language, status, status = 'S' AS is_stopped, status = 'B' AS is_blocked, is_active, created_on, m.modified_on, last_seen_on,
-   EXTRACT(EPOCH FROM m.modified_on) * 1000000 as modified_on_mu,
+   id, org_id, uuid, name, language, status, status = 'S' AS is_stopped, status = 'B' AS is_blocked, is_active, created_on, modified_on, last_seen_on,
+   EXTRACT(EPOCH FROM modified_on) * 1000000 as modified_on_mu,
    (
      SELECT array_to_json(array_agg(row_to_json(u)))
      FROM (
-            SELECT scheme, path, channels_channel.uuid as channel_uuid, channels_channel.name as channel_name
+            SELECT scheme, path
             FROM contacts_contacturn
-            LEFT JOIN channels_channel ON contacts_contacturn.channel_id = channels_channel.id
             WHERE contact_id = contacts_contact.id
           ) u
    ) as urns,
@@ -435,24 +434,10 @@ SELECT org_id, id, modified_on, is_active, row_to_json(t) FROM (
             WHERE contact_id = contacts_contact.id AND
                   contacts_contactgroup_contacts.contactgroup_id = contacts_contactgroup.id
           ) g
-   ) as groups,
-   (
-     SELECT array_to_json(array_agg(f.uuid))
-     FROM (
-            SELECT DISTINCT ff.uuid
-            FROM flows_flowrun fr
-            INNER JOIN flows_flow ff on ff.id = fr.flow_id
-            WHERE fr.contact_id = contacts_contact.id
-          ) f
-   ) as flows	
-  FROM contacts_contact INNER JOIN (
-    SELECT contacts_contact.id contact_id, greatest(max(flows_flowrun.created_on), contacts_contact.modified_on) modified_on
-    FROM contacts_contact
-    LEFT JOIN flows_flowrun ON contacts_contact.id = flows_flowrun.contact_id
-    GROUP BY contacts_contact.id, contacts_contact.modified_on
-  ) m ON m.contact_id = contacts_contact.id
-  WHERE m.modified_on >= $1
-  ORDER BY m.modified_on ASC
+   ) as groups
+  FROM contacts_contact
+  WHERE modified_on >= $1
+  ORDER BY modified_on ASC
   LIMIT 500000
 ) t;
 `
@@ -597,25 +582,8 @@ const indexSettings = `
 						"scheme": {
 							"type": "keyword",
 							"normalizer": "lowercase"
-						},
-						"channel_uuid": {
-							"type": "keyword"
-						},
-						"channel_name": {
-							"type": "text",
-							"analyzer": "prefix",
-							"search_analyzer": "name_search",
-							"fields": {
-								"keyword": {
-									"type": "keyword",
-									"normalizer": "lowercase"
-								}
-							}
 						}
 					}
-				},
-				"flows": {
-					"type": "keyword"
 				},
 				"groups": {
 					"type": "keyword"
