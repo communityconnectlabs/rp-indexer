@@ -26,7 +26,7 @@ func setup(t *testing.T) (*sql.DB, *elastic.Client) {
 	testDB, err := ioutil.ReadFile("testdb.sql")
 	require.NoError(t, err)
 
-	db, err := sql.Open("postgres", "postgres://temba:temba@localhost:5432/elastic_test?sslmode=disable")
+	db, err := sql.Open("postgres", "postgres://nyaruka:nyaruka@localhost:5432/elastic_test?sslmode=disable")
 	require.NoError(t, err)
 
 	_, err = db.Exec(string(testDB))
@@ -92,13 +92,17 @@ func TestIndexing(t *testing.T) {
 	// test contact, not indexed
 	assertQuery(t, client, physicalName, elastic.NewMatchQuery("language", "fra"), []int64{})
 
-	assertQuery(t, client, physicalName, elastic.NewMatchQuery("is_blocked", "true"), []int64{3})
-	assertQuery(t, client, physicalName, elastic.NewMatchQuery("is_stopped", "true"), []int64{2})
-
 	assertQuery(t, client, physicalName, elastic.NewMatchQuery("status", "B"), []int64{3})
 	assertQuery(t, client, physicalName, elastic.NewMatchQuery("status", "S"), []int64{2})
 
 	assertQuery(t, client, physicalName, elastic.NewMatchQuery("org_id", "1"), []int64{1, 2, 3, 4})
+
+	assertQuery(t, client, physicalName, elastic.NewMatchQuery("tickets", 2), []int64{1})
+	assertQuery(t, client, physicalName, elastic.NewMatchQuery("tickets", 1), []int64{2, 3})
+	assertQuery(t, client, physicalName, elastic.NewRangeQuery("tickets").Gt(0), []int64{1, 2, 3})
+
+	assertQuery(t, client, physicalName, elastic.NewMatchQuery("flow", "6d3cf1eb-546e-4fb8-a5ca-69187648fbf6"), []int64{2, 3})
+	assertQuery(t, client, physicalName, elastic.NewMatchQuery("flow", "4eea8ff1-4fe2-4ce5-92a4-0870a499973a"), []int64{4})
 
 	// created_on range query
 	assertQuery(t, client, physicalName, elastic.NewRangeQuery("created_on").Gt("2017-01-01"), []int64{1, 6, 8})
@@ -337,8 +341,6 @@ func TestRetryServer(t *testing.T) {
 						"uuid": "c7a2dd87-a80e-420b-8431-ca48d422e924",
 						"name": null,
 						"language": "eng",
-						"is_stopped": false,
-						"is_blocked": false,
 						"is_active": true,
 						"created_on": "2017-11-10T16:11:59.890662-05:00",
 						"modified_on": "2017-11-10T16:11:59.890662-05:00",

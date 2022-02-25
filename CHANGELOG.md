@@ -1,3 +1,23 @@
+v7.1.0
+----------
+ * Index contact.current_flow_id as flow uuid
+ * CI with go 1.17
+
+v7.0.0
+----------
+ * Test on PG12 and 13
+
+v6.5.0
+----------
+ * Include contact.ticket_count as tickets in index
+ * Update to go 1.16
+ * Use embedded file for index settings
+ * Remove no longer used is_blocked and and is_stopped fields
+
+v6.4.0
+----------
+ * 6.4.0 candidate
+
 v6.3.0
 ----------
  * Fix creating of location keyword fields when values have punctuation
