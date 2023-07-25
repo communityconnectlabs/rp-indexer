@@ -148,7 +148,7 @@ func IndexBatch(elasticURL string, index string, batch []byte) (int, int, error)
 			} else if item.Index.Status == 409 {
 				conflictedCount++
 			} else {
-				log.WithField("id", item.Index.ID).WithField("batch", batch).WithField("result", item.Index.Result).Error("error indexing contact")
+				log.WithField("id", item.Index.ID).WithField("result", item.Index.Result).Error("error indexing contact")
 			}
 		} else if item.Delete.ID != "" {
 			log.WithField("id", item.Index.ID).WithField("status", item.Index.Status).Debug("delete response")
