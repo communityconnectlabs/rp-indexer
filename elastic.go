@@ -51,7 +51,7 @@ func MakeJSONRequest(method string, url string, body []byte, jsonStruct interfac
 
 	resp, err := httpx.Do(http.DefaultClient, req, retryConfig, nil)
 
-	l := log.WithField("url", url).WithField("method", method).WithField("request", body)
+	l := log.WithField("url", url).WithField("method", method)
 	if err != nil {
 		l.WithError(err).Error("error making ES request")
 		return resp, err
