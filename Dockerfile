@@ -1,10 +1,9 @@
-FROM golang:1.16-alpine
+FROM golang:1.22-alpine
 
 WORKDIR /app
 
 RUN apk update \
-  && apk add --virtual build-deps gcc git \
-  && rm -rf /var/cache/apt/*
+  && apk add --no-cache --virtual .build-deps build-base gcc git
 
 RUN addgroup -S ccl_indexer \
   && adduser -S -G ccl_indexer ccl_indexer
