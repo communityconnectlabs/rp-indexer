@@ -1,15 +1,28 @@
 name: CI
 on: [push, pull_request]
 env:
-  go-version: "1.17.x"
+  go-version: "1.26.1"
+  pg-version: "17"
+  postgis-version: "3.5"
   es-version: "7.10.1"
 jobs:
   test:
     name: Test
-    strategy:
-      matrix:
-        pg-version: ["12", "13"]
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:17-3.5
+        ports:
+          - 5432:5432
+        env:
+          POSTGRES_DB: elastic_test
+          POSTGRES_USER: nyaruka
+          POSTGRES_PASSWORD: nyaruka
+        options: >-
+          --health-cmd "pg_isready -U nyaruka -d elastic_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - name: Checkout code
         uses: actions/checkout@v1
@@ -19,18 +32,13 @@ jobs:
         with:
           elastic version: ${{ env.es-version }}
 
-      - name: Install PostgreSQL
-        uses: harmon758/postgresql-action@v1
-        with:
-          postgresql version: ${{ matrix.pg-version }}
-          postgresql db: elastic_test
-          postgresql user: nyaruka
-          postgresql password: nyaruka
-
-      - name: Install Go
-        uses: actions/setup-go@v1
-        with:
-          go-version: ${{ env.go-version }}
+      - name: Install Go ${{ env.go-version }}
+        run: |
+          curl -LO https://go.dev/dl/go${{ env.go-version }}.linux-amd64.tar.gz
+          sudo rm -rf /usr/local/go
+          sudo tar -C /usr/local -xzf go${{ env.go-version }}.linux-amd64.tar.gz
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          echo "$HOME/go/bin" >> $GITHUB_PATH
 
       - name: Run tests
         run: go test -p=1 -coverprofile=coverage.text -covermode=atomic ./...
@@ -50,10 +58,13 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v1
 
-      - name: Install Go
-        uses: actions/setup-go@v1
-        with:
-          go-version: ${{ env.go-version }}
+      - name: Install Go ${{ env.go-version }}
+        run: |
+          curl -LO https://go.dev/dl/go${{ env.go-version }}.linux-amd64.tar.gz
+          sudo rm -rf /usr/local/go
+          sudo tar -C /usr/local -xzf go${{ env.go-version }}.linux-amd64.tar.gz
+          echo "/usr/local/go/bin" >> $GITHUB_PATH
+          echo "$HOME/go/bin" >> $GITHUB_PATH
 
       - name: Publish release
         uses: goreleaser/goreleaser-action@v1
